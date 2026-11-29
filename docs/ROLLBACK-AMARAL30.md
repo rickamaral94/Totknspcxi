@@ -10,7 +10,8 @@ para onde estávamos antes desses erros acontecerem".
 - Ficam de depois: os docs (incluindo as notas da .25 à .29), o workflow de release (`.github/workflows/release.yml`), o
   `CLAUDE.md`, a cópia verificada do `dxbc` em `third_party/vendor` e o `tools/test_android_log_policy.py` da .29 (o da
   .24 já estava desatualizado em relação ao próprio código).
-- versionCode 33 (para instalar por cima da .29, versionCode 32), `0.2.2-beta-amaral.30`. Mesma assinatura
+- versionCode 33 (para instalar por cima da .29, versionCode 32), `0.4.1-amaral.30`: número novo, acima do 0.4.0 da .25 à
+  .29, e release normal, não pré-release (Rick, 29/11). Mesma assinatura
   (certificado `0969fc07…79bf`).
 - O histórico não foi reescrito: a .25 à .29 continuam no branch, antes deste commit.
 
