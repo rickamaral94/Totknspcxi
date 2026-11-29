@@ -8202,7 +8202,10 @@ static VkDescriptorSet stage_set_build(Prog *p, VkDescriptorSetLayout layout, ui
 // (~3,700 draws a frame on the POCO F7 Ultra), and ~80% of those builds found a set already written. Not where a set's
 // contents depend on the bytes at those addresses: the final image's layouts (widescreen), the scaled scene's upsample
 // (up_fix), the rows cbwin_bind copies, the vertex stage's textures (texture_info's checks), debug frames.
-// LARECOMP_SET_MEMO=0: off; LARECOMP_AB=<n>:setmemo.
+// LARECOMP_SET_MEMO=1: on; LARECOMP_AB=<n>:setmemo. Off by default in the Amaral fork since amaral.29: on the Odin 2
+// (Adreno 740, heap on the GPU) some surfaces drew as white blobs, the bloom around them (2026-11-29, TOTK 1.4.2, the
+// Depths' caves); with LARECOMP_SET_MEMO=0 alone the picture was right, and the render thread's CPU per draw was no
+// higher (5.59 us against 5.96). amaral.24 had no set memo.
 typedef struct {
     VkDescriptorSetLayout layout;
     const ShaderInfo *si;
@@ -8217,8 +8220,9 @@ static struct { bool valid; SetMemoKey k; VkDescriptorSet ds; uint32_t ndyn, dyn
 static uint64_t stat_memo_hits, stat_memo_miss;
 static bool set_memo_on(void) {
     static int on = -1;
-    if (on < 0) on = !getenv("LARECOMP_SET_MEMO") || atoi(getenv("LARECOMP_SET_MEMO")) != 0;
-    return on && AB("setmemo") != 0;
+    if (on < 0) on = getenv("LARECOMP_SET_MEMO") && atoi(getenv("LARECOMP_SET_MEMO")) != 0;
+    int ab = AB("setmemo");
+    return ab >= 0 ? ab == 1 : on;
 }
 
 static VkDescriptorSet stage_set(Prog *p, VkDescriptorSetLayout layout, uint32_t set, int stage, ShaderInfo *si, const float *rscale_row0,
