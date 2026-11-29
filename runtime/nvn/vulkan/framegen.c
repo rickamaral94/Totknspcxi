@@ -462,12 +462,6 @@ bool fg_overlay(float *real, float *shown, int *mult) {
 }
 
 // (ui/menu.mm) the state, for Video > Frame generation: 0 off, 1 on, 2 on next start, 3 unavailable (why)
-// (ui/perf_overlay.mm, upstream's overlay) 1 generating, 2 on and waiting for its first frames, 0 off
-int vk_fg_state(void) {
-    float r, sh;
-    int m;
-    return fg_overlay(&r, &sh, &m) ? 1 : g_settings.framegen ? 2 : 0;
-}
 int fg_status(char *why, size_t n) {
     snprintf(why, n, "%s", fg_why);
     if (fg_failed) return 3;

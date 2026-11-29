@@ -38,10 +38,6 @@ target_compile_definitions(lsfg_framegen PRIVATE VK_NO_PROTOTYPES VK_USE_PLATFOR
 target_compile_options(lsfg_framegen PRIVATE -O2 -w)
 target_link_options(lsfg_framegen PRIVATE -Wl,-Bsymbolic -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/lsfg_framegen.map)
 target_link_libraries(lsfg_framegen PRIVATE log android dl)
-# Qualcomm's custom drivers on Android 15: an API 36 Binder symbol they import, defined in the driver's namespace
-# (android/adreno_binder_compat.c; -z global so the driver's libraries find it)
-target_sources(hook_impl PRIVATE ${R}/android/adreno_binder_compat.c)
-target_link_options(hook_impl PRIVATE -z global)
 
 add_library(SDL3 SHARED IMPORTED)
 set_target_properties(SDL3 PROPERTIES IMPORTED_LOCATION ${DEPS}/lib/libSDL3.so)
@@ -75,8 +71,7 @@ set(IMGUI_SRC ${IMGUI}/imgui.cpp ${IMGUI}/imgui_draw.cpp ${IMGUI}/imgui_tables.c
 add_library(main SHARED ${RT_SRC} ${R}/runtime/platform/android.c ${VK_SRC} ${UI_SRC} ${IMGUI_SRC}
             ${DEPS}/volk/volk.c ${R}/android/common/guest_window.c ${R}/runtime/native_gate.S
             ${CMAKE_CURRENT_SOURCE_DIR}/package_import.cpp ${CMAKE_CURRENT_SOURCE_DIR}/lsfg_extract.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/lsfg_translate.cpp
-            ${R}/third_party/zstd/zstddeclib.c)  # (zstd: the game's .zs files, ui/touch_controls.mm)
+            ${CMAKE_CURRENT_SOURCE_DIR}/lsfg_translate.cpp)
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/lsfg_extract.cpp ${CMAKE_CURRENT_SOURCE_DIR}/lsfg_translate.cpp
                             PROPERTIES COMPILE_DEFINITIONS "${LSFG_DEFS}")
 # (SPIRV-Tools' validator is inside libshaderc_shared; its header from the shaderc checkout build_deps.sh made)
@@ -94,7 +89,7 @@ set_source_files_properties(${R}/runtime/gamebuild.c PROPERTIES COMPILE_DEFINITI
 
 target_include_directories(main PRIVATE ${R}/runtime ${R}/runtime/nvn ${IMGUI} ${IMGUI}/backends ${FFMPEG}/include ${DEPS}/include
                            ${DEPS}/volk ${TOTK_GEN_DIR} ${R}/third_party/smaa/Textures ${R}/android/common
-                           ${R}/third_party/zstd ${CMAKE_CURRENT_SOURCE_DIR})
+                           ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(main PRIVATE
     VK_NO_PROTOTYPES VK_USE_PLATFORM_ANDROID_KHR IMGUI_IMPL_VULKAN_USE_VOLK   # Vulkan from the loaded driver (volk)
     VMA_STATIC_VULKAN_FUNCTIONS=0 VMA_DYNAMIC_VULKAN_FUNCTIONS=1)
@@ -107,20 +102,6 @@ endif()
 # game thread's time
 target_compile_options(main PRIVATE -O2 -g -fno-strict-aliasing -Wall -Wno-unused-function -Wno-format  # (as on Linux: %llx for uint64_t)
     $<$<COMPILE_LANGUAGE:CXX>:-std=c++17>)
-target_link_libraries(main PRIVATE SDL3 shaderc_shared adrenotools nximport lsfg_deps lsfg_framegen android nativewindow log dl m)
-# ThinLTO across the runtime (amaral.27, from SpartanPort: LTO + PGO took its GPU command thread's CPU per draw down
-# 1.8% / 4.8%). The tables the linker gathers by section (hle_impls, services, resets) are all `used`.
-# -DTOTK_LTO=OFF (Gradle -PtotkLto=false) builds without it, for an A/B on [diag]'s "per draw" line.
-option(TOTK_LTO "ThinLTO for libmain" ON)
-if(TOTK_LTO)
-    target_compile_options(main PRIVATE -flto=thin)
-    target_link_options(main PRIVATE -flto=thin -Wl,--thinlto-jobs=0)
-endif()
+target_link_libraries(main PRIVATE SDL3 shaderc_shared adrenotools nximport lsfg_deps lsfg_framegen android log dl m)
 # (runtime/hle.h, ipc.h, main.c: tables in named sections found through __start_ / __stop_ symbols)
 target_link_options(main PRIVATE -Wl,-z,nostart-stop-gc)
-# MW_TRANSLATOR_ID (the translator's sources hashed; runtime/nvn/vulkan/exec.c keys its .smeta files with it), asked on every
-# build (mw_translator_id.cmake; from BOTWRecomp b4e80e7)
-add_custom_target(mw_translator_id BYPRODUCTS ${CMAKE_BINARY_DIR}/mw/mw_translator_id.h
-    COMMAND ${CMAKE_COMMAND} -DR=${R} -DOUT=${CMAKE_BINARY_DIR}/mw/mw_translator_id.h -P ${CMAKE_CURRENT_LIST_DIR}/mw_translator_id.cmake VERBATIM)
-add_dependencies(main mw_translator_id)
-target_include_directories(main PRIVATE ${CMAKE_BINARY_DIR}/mw)
