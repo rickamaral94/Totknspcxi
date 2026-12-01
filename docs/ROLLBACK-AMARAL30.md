@@ -44,4 +44,7 @@ Antes de um novo merge: trazer item por item, com teste no Odin de cada um, pela
 - Host: `test_translate_ops.sh` 31/0 (o conjunto da .24), `test_native_timing_fixes.py`, `test_romfs_build.py`,
   `test_android_log_policy.py`, `test_native_fg_policy.py`, `test_fg_pacing.c`.
 - `assembleRelease` assinado, certificado conferido, versionCode 33; `libmain.so` sem nenhuma string da .25 em diante.
-- Aparelho: pendente.
+- Aparelho: **confirmado** pelo Rick em 01/12/2026 ("Agora sim": textos e gráficos certos). Log de 16:00 (release
+  `v0.4.1-amaral.30`, APK `71558d51…`): Turnip v5.9.19.1 (`40921809…`), LRZ ligado, 1x, SMAA, geração de quadros 2x com a
+  máscara do HUD; 30,00 quadros reais/s e tela a 60 (p99 16,75 ms), GPU 19,22 ms por quadro real, SoC 47-53 °C; nenhum
+  travamento, perda de dispositivo ou falha de tradução no log.
