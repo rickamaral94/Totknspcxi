@@ -53,7 +53,7 @@ static int prof = -1;
 static uint64_t prof_dsw, prof_cbuf, prof_set_hits, prof_set_miss;  // (sets: driver writes, cbuf copies, set cache)
 static uint64_t prof_exec, prof_draw, prof_sets, prof_vtx, prof_submit, prof_pre, prof_key, prof_dyn, prof_tex, prof_up, prof_gpu;
 static VkQueryPool prof_qp;
-static uint64_t cum_exec, cum_wait, cum_draws, cum_submits;  // (profiling) never reset: hitch log
+static uint64_t cum_exec, cum_wait, cum_draws, cum_submits, cum_passes, cum_upload_bytes;  // (profiling) never reset: hitch log
 #ifdef __ANDROID__
 uint64_t vk_cum_wait_ns(void) { return cum_wait; }  // (the performance overlay: time spent waiting on the GPU)
 #endif
@@ -1143,7 +1143,7 @@ VkSpan vk_transient(uint64_t size, uint64_t align) {
         if (off + size <= c->size) {
             c->used = off + size;
             c->seq = pending;
-            stat_upload_bytes += size;
+            stat_upload_bytes += size, cum_upload_bytes += size;
             return (VkSpan){c->buf, off, c->ptr + off};
         }
     }
@@ -1169,7 +1169,7 @@ VkSpan vk_transient(uint64_t size, uint64_t align) {
     chunks[pick].used = size;
     chunks[pick].seq = pending;
     chunks[pick].frame = now;
-    stat_upload_bytes += size;
+    stat_upload_bytes += size, cum_upload_bytes += size;
     return (VkSpan){chunks[pick].buf, 0, chunks[pick].ptr};
 }
 
@@ -2523,7 +2523,7 @@ static void begin_pass(void) {
     in_pass = true;
     pass_written = 0;
     vp_sx = pass_sx; vp_sy = pass_sy; vp_ox = 0; vp_oy = 0;
-    stat_passes++;
+    stat_passes++, cum_passes++;
 }
 
 static void pass_size(int *w, int *h) {
@@ -9070,4 +9070,9 @@ void backend_execute(uint64_t handle) {
 #ifdef __ANDROID__
     game_pending = false;
 #endif
+}
+
+// (amaral.31) cumulative scene load for the diag window: never reset, diag diffs two snapshots
+void diag_scene_load(uint64_t *draws, uint64_t *passes, uint64_t *upload_bytes) {
+    *draws = cum_draws, *passes = cum_passes, *upload_bytes = cum_upload_bytes;
 }

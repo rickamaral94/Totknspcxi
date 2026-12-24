@@ -263,6 +263,7 @@ static uint64_t rf_n, rf_ns, rf_t, ab_real[2], ab_ns[2];  // (real frames in gam
 #if defined(__ANDROID__) && !defined(DIAG_TESTING)
 static uint64_t g_ts0[6];  // (vulkan/exec.c diag_gpu_ts_health at the window's start)
 #endif
+static uint64_t g_load0[3];  // (amaral.31) draws/passes/upload at the window start
 static uint8_t f_flags[FMAX];  // 1 gameplay, 2 sampler on, 4 the compared feature on (diag_request_ab)
 static uint64_t f_rcpu[FMAX], f_mcpu[FMAX];  // the render thread's and the main thread's own CPU time per interval
 static int f_n, f_ncomp, f_nmenu;
@@ -518,6 +519,8 @@ void diag_present(uint64_t acquire_ns, uint64_t present_ns) {
         f_checkpoint_real = f_checkpoint_ns = 0;
         f_last = 0;
         f_last_gpu = diag_gpu_busy_total_ns();
+        { extern void diag_scene_load(uint64_t *, uint64_t *, uint64_t *);
+          diag_scene_load(&g_load0[0], &g_load0[1], &g_load0[2]); }
         atomic_store(&win_t1, now + (uint64_t)g_seconds * 1000000000ull);
         atomic_store(&win_t0, now);
         g_gp_next = now + 10000000000ull;
@@ -879,6 +882,13 @@ static void *report_main(void *arg) {
             real_ns ? real_n * 1e9 / real_ns : 0.0, k == pn ? "present" : "screen", p50, p95, p99,
             real_n ? gpu / (double)real_n : 0.0, cl,
             temp_max > -1e8f ? temp_min : 0.0f, temp_max > -1e8f ? temp_max : 0.0f);
+        { extern void diag_scene_load(uint64_t *, uint64_t *, uint64_t *);
+          uint64_t ld[3]; diag_scene_load(&ld[0], &ld[1], &ld[2]);
+          double per = real_n ? (double)real_n : 1.0;
+          out("scene load: %.0f draws, %.0f passes, %.1f KB upload a real frame (window totals %llu draws, %llu passes)",
+              (ld[0] - g_load0[0]) / per, (ld[1] - g_load0[1]) / per,
+              (ld[2] - g_load0[2]) / per / 1024.0,
+              (unsigned long long)(ld[0] - g_load0[0]), (unsigned long long)(ld[1] - g_load0[1])); }
     }
     out("-- frames (the time between two vkQueuePresentKHR on the render thread)");
     stat_line("present interval, gameplay", f_interval, f_n, f_flags, 1, 1);

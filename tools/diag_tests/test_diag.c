@@ -15,6 +15,7 @@ static int fails;
 // ---- what the runtime supplies
 bool diag_thread_identity(uint64_t *id, uint32_t *handle, int *prio) { (void)id, (void)handle, (void)prio; return false; }
 uint64_t diag_gpu_busy_total_ns(void) { return 0; }
+void diag_scene_load(uint64_t *d, uint64_t *pa, uint64_t *u) { *d = 465000, *pa = 17000, *u = 1500000000ull; }
 bool diag_in_gameplay(void) { return true; }
 bool diag_sampler_allowed(void) { return true; }
 const char *diag_function_name(uint64_t pc, uint64_t *offset) { (void)pc, (void)offset; return NULL; }
